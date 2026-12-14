@@ -23,25 +23,42 @@ SMACreatePasswordFile is a command-line utility that encrypts a password and sto
 SMACreatePasswordFile.exe -file=mypassword.dat -password=<password>
 ```
 
+To be asked for the password instead of entering it on the command line:
+
+```
+SMACreatePasswordFile.exe -file=mypassword.dat -prompt
+```
+
 :::
 
 ## Command line options
 
 | Option | Description |
 |---|---|
-| `-file` | Defines the name of the file to create that will contain the encrypted password. |
-| `-password` | Defines the password to encrypt. |
+| `-file` | Defines the name of the file to create that will contain the encrypted password. Specify it in the form `-file=<filename>`. |
+| `-password` | Defines the password to encrypt. Specify it in the form `-password=<password>`. Everything after the `=` is stored exactly as the utility receives it. An empty password is not accepted. |
+| `-prompt` | Asks for the password instead of reading it from the command line. The utility asks for the password twice and does not display what you enter. The password file is created only when both entries match. |
 
-:::danger
+Specify either `-password` or `-prompt`. If you specify neither, the utility exits with an error and does not wait for input.
 
-The special characters `` < > | & " ^ ' % `` should be avoided. These characters will not be properly encrypted.
+:::note Windows changes some characters before the utility receives them
+With `-password`, the password passes through the Windows command line first:
 
+- Double quotation marks are removed.
+- A password that is not enclosed in double quotation marks ends at the first space.
+- At a command prompt, the characters `< > | & ^ %` have a special meaning.
+
+Enclose a password that contains a space in double quotation marks. For a password that contains a double quotation mark or any of the characters `< > | & ^ %`, use `-prompt`.
 :::
 
-:::caution The utility displays the password you give it
-SMACreatePasswordFile echoes each argument it receives, including `-password`, so the password appears on screen in clear text. The password is also part of the command line, which makes it visible to anything that can read the process list or a command history.
+:::note Supplying the password to `-prompt` as piped input
+When the password is piped to the utility instead of entered at the console, it must contain only printable ASCII characters. If there is no console and no piped input, for example when the utility runs as an OpCon job, `-prompt` exits with an error.
+:::
 
-Run the utility in a private session rather than a shared or recorded one, clear the command history afterwards, and do not run it as a scheduled job whose output is retained.
+:::caution A password given with `-password` is visible on the command line
+SMACreatePasswordFile displays the length of the password, not the password. With `-password`, the password is still part of the command line, which makes it visible to anything that can read the process list or a command history.
+
+To keep the password off the command line, use `-prompt`. If you use `-password`, run the utility in a private session rather than a shared or recorded one, and clear the command history afterwards.
 :::
 
 :::caution An encrypted password file still needs protecting
@@ -49,6 +66,22 @@ The password is encrypted with a key that is built into the utility and is the s
 
 The encryption keeps the password out of a readable configuration file, which is worth having. It does not make the file safe to circulate. Restrict its permissions to the account that runs the job, keep it out of source control, and protect it wherever it is backed up.
 :::
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | The password file was created. |
+| `1` | The password file was not created. The utility displays the reason. |
+
+The utility exits with `1` in the following cases:
+
+- Neither `-password` nor `-prompt` is specified.
+- `-password` is specified with no value or an empty value.
+- `-file` is not specified, or the file cannot be written.
+- The two passwords entered at the prompt do not match, or no password is entered.
+- `-prompt` is specified and there is no console or piped input to read the password from.
+- Piped input contains a character outside printable ASCII.
 
 **Related topics:**
 
@@ -70,12 +103,18 @@ No. The encryption key is built into the utility and is identical on every insta
 
 Specify the path to the encrypted file in the `OpConDBPassword` field of the relevant FICS Connector configuration file (for example, `SMAParseResponseFile.ini`).
 
-**Which special characters are not supported?**
+**Which characters need special handling in a password?**
 
-The characters `` < > | & " ^ ' % `` cannot be properly encrypted. Avoid using these in passwords that will be encrypted with this utility.
+With `-password`, Windows removes double quotation marks and ends an unquoted password at the first space, and the command prompt gives the characters `< > | & ^ %` a special meaning. Enclose a password that contains a space in double quotation marks. For a password that contains a double quotation mark or any of the characters `< > | & ^ %`, use `-prompt`.
+
+**How do I keep the password out of the command history?**
+
+Use `-prompt`. The utility asks for the password twice and does not display it, so the password is not part of the command line.
 
 ## Glossary
 
 **Encrypted password file** — A file created by SMACreatePasswordFile that stores a password in an encrypted format. The file path is referenced in FICS Connector configuration files in place of a plain-text password. The encryption key is the same on every installation, so the file needs protecting like the credential it holds.
 
 **`-file`** — The command-line option that specifies the name and path of the output file where the encrypted password is stored.
+
+**`-prompt`** — The command-line option that makes the utility ask for the password instead of reading it from the command line.

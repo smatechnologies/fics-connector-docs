@@ -195,7 +195,7 @@ Defines the name of the OpCon global property in which to save the captured tag 
 
 ### -ResponseFile
 
-Defines the file containing the FICS web service response. This file is typically created by SMAFICSConnector using the `-ResponceOutputFilename` parameter.
+Defines the file containing the FICS web service response. This file is typically created by SMAFICSConnector using the `-ResponseOutputFilename` parameter.
 
 ### -TagValueFilename
 
@@ -268,7 +268,7 @@ If `OpConDBUser` and `OpConDBPassword` are left blank, Windows Authentication to
 
 **What format does the response file use?**
 
-The response file is a JSON file saved by SMAFICSConnector using the `-ResponceOutputFilename` parameter. SMAParseResponseFile reads this file and extracts the specified tag value.
+The response file is a JSON file saved by SMAFICSConnector using the `-ResponseOutputFilename` parameter. SMAParseResponseFile reads this file and extracts the specified tag value.
 
 **Can I save a captured value to both a property and a file?**
 
@@ -286,7 +286,7 @@ Use `-TranslationFilename` to remap tag names that contain spaces to names witho
 
 **CaptureTag** — The tag name (or pipe-separated path to a nested tag) whose value SMAParseResponseFile extracts from the response file.
 
-**Response file** — A JSON file containing the raw output of a FICS web service call. Created by SMAFICSConnector when `-ResponceOutputFilename` is specified.
+**Response file** — A JSON file containing the raw output of a FICS web service call. Created by SMAFICSConnector when `-ResponseOutputFilename` is specified.
 
 **Translation file** — An INI-style file that maps source tag names to replacement tag names. Used when a downstream FICS operation requires different field names than what the source response provides.
 
