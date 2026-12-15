@@ -39,7 +39,7 @@ SMACreatePasswordFile.exe -file=mypassword.dat -prompt
 | `-password` | Defines the password to encrypt. Specify it in the form `-password=<password>`. Everything after the `=` is stored exactly as the utility receives it. An empty password is not accepted. |
 | `-prompt` | Asks for the password instead of reading it from the command line. The utility asks for the password twice and does not display what you enter. The password file is created only when both entries match. |
 
-Specify either `-password` or `-prompt`. If you specify neither, the utility exits with an error and does not wait for input.
+Specify either `-password` or `-prompt`. If you specify neither, the utility exits with an error and does not wait for input. If you specify both, the utility uses the `-password` value and does not ask for the password.
 
 :::note Windows changes some characters before the utility receives them
 With `-password`, the password passes through the Windows command line first:
@@ -81,6 +81,7 @@ The utility exits with `1` in the following cases:
 - `-file` is not specified, or the file cannot be written.
 - The two passwords entered at the prompt do not match, or no password is entered.
 - `-prompt` is specified and there is no console or piped input to read the password from.
+- A password entered at the prompt contains a control character, such as Esc or a Ctrl key combination. Tab is accepted.
 - Piped input contains a character outside printable ASCII.
 
 **Related topics:**

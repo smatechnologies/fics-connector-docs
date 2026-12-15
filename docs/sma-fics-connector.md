@@ -31,7 +31,7 @@ SMAFICSConnector.exe -VerboseLogging -Request=GetFannieMaeGuarantyFeeSummary -Re
 
 Specifies the token to use for authentication. This option reduces the number of FICS requests because a new token is not generated on each run.
 
-SMAFICSConnector writes the token to the log in masked form. Only the first six and last four characters are shown.
+SMAFICSConnector writes the token to the log in masked form. Only the first six and last four characters are shown. A token shorter than 20 characters is masked completely.
 
 ### -ConfigFile
 
