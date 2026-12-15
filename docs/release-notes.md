@@ -12,6 +12,48 @@ tags:
 
 ## 26
 
+### 26.0.2
+
+*11/2026*
+
+This patch release resolves ten issues found in a source review of the FICS Connector toolkit. It includes two security fixes, corrects several cases where a job failed or finished without saving its output, and adds a password prompt to SMACreatePasswordFile.
+
+#### Security fixes
+
+**Fixed an issue where SMAFICSConnector ignored TLS certificate errors and allowed SSL 3 connections.** SMAFICSConnector now rejects an HTTPS connection when the FICS server certificate fails validation, for example because the certificate is expired, the certificate chain is not trusted, or the certificate name does not match the server. SSL 3 is no longer offered. A new `AllowInvalidCertificates` setting allows these connections as a temporary measure. Refer to [Upgrade notes](#upgrade-notes).
+
+**Fixed an issue where the FICS authorization token was written to the SMAFICSConnector log in full.** The log now shows only the first six and last four characters of the token. The token is also masked in the request written by `-VerboseLogging` and in the response written by `-DumpResponseContent`.
+
+#### Improvements
+
+**Added the `-prompt` option to SMACreatePasswordFile.** With `-prompt`, the utility asks for the password twice and does not display it, which keeps the password out of the command line and the command history.
+
+**Updated SMACreatePasswordFile to display the length of the password instead of the password.**
+
+#### Bug fixes
+
+**Fixed an issue where a job could fail intermittently with a `response was null` error.** Without `-DumpResponseContent`, SMAFICSConnector did not wait for the FICS response before processing it. SMAFICSConnector now waits for the complete response in all cases.
+
+**Fixed an issue where a job failed with `Job failed because ApiCallsLeft went to 0` when the limit had not been reached.** This occurred when the FICS response did not include the `ApiCallsLeft` header or the header value was not a number. SMAFICSConnector now logs a warning and continues. Only a value of `0` fails the job.
+
+**Fixed an issue where the output of a completed FICS request was not saved when `ApiCallsLeft` reached `0`.** SMAFICSConnector now saves every output for the request, and then fails the job.
+
+**Fixed an issue where `-OutputFilename` used on its own did not save any output.** SMAFICSConnector now saves `DocumentBase64` and `File` tag contents to the `-OutputFilename` file when `-DocumentBase64TagFilename` or `-FileTagFilename` is not specified.
+
+**Fixed an issue where a property token with a name shorter than three characters, such as `[[ID]]`, failed the job.**
+
+**Fixed an issue where request file errors were written only to the job output and not to the SMAFICSConnector log.** A request file that is missing or cannot be read, or an `SMA_INJECT_FILE` file that cannot be read, is now reported in the log.
+
+**Fixed an issue where a request file that is not valid JSON ended the job with exit code `-532462766`.** SMAFICSConnector now reports `ERROR: The request file is not valid JSON`, followed by the line and position of the error, and exits with code `1`.
+
+**Fixed an issue where SMACreatePasswordFile could store a different password from the one entered and report success.** The utility now stores the `-password` value exactly as it receives it, including `=`, `:`, single quotation marks, and a leading `-` or `/`.
+
+#### Upgrade notes
+
+**Confirm that the FICS server certificate is valid before you upgrade.** Jobs that connect over HTTPS to a FICS server with an expired, untrusted, or mismatched certificate succeeded in earlier versions and fail after the upgrade. If you cannot correct the certificate before you upgrade, set `AllowInvalidCertificates=true` in the `[Web Service Connection Parameters]` section of `SMAFICSConnector.ini`. With this setting, SMAFICSConnector does not authenticate the FICS server and logs a warning on every run. Remove the setting as soon as the certificate is corrected. Refer to [SMAFICSConnector](./sma-fics-connector.md#web-service-connection-parameters).
+
+**Treat SMAFICSConnector logs created by earlier versions as containing a FICS authorization token.** Review where those logs are stored and who they were shared with.
+
 ### 26.0.1
 
 *05/2026*

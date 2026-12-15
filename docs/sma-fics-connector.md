@@ -31,6 +31,8 @@ SMAFICSConnector.exe -VerboseLogging -Request=GetFannieMaeGuarantyFeeSummary -Re
 
 Specifies the token to use for authentication. This option reduces the number of FICS requests because a new token is not generated on each run.
 
+SMAFICSConnector writes the token to the log in masked form. Only the first six and last four characters are shown. A token shorter than 20 characters is masked completely.
+
 ### -ConfigFile
 
 Defines the configuration file to use if `SMAFICSConnector.ini` is not the desired configuration file.
@@ -65,7 +67,14 @@ If a `File` tag is found in the response, the contents are stored in this file. 
 
 ### -OutputFilename
 
-If a report is returned, this is the path and file name under which to store the report. If either a `File` tag or a `DocumentBase64` tag is found, the contents are stored in this file. This can be overridden by `-FileTagFilename` or `-DocumentBase64TagFilename`. It is possible to have both a `File` tag and a `DocumentBase64` tag in the same response.
+If a report is returned, this is the path and file name under which to store the report. SMAFICSConnector stores the contents in this file in the following cases:
+
+- A `DocumentBase64` tag is found and `-DocumentBase64TagFilename` is not specified.
+- A `File` tag is found and `-FileTagFilename` is not specified.
+
+It is possible to have both a `File` tag and a `DocumentBase64` tag in the same response. If both would be stored in the `-OutputFilename` file, SMAFICSConnector stores the `DocumentBase64` contents only and writes a warning to the log. To store both, specify `-FileTagFilename`.
+
+If `-DocumentBase64TagFilename` or `-FileTagFilename` is set to `SUPPRESS`, the contents of that tag are not stored in the `-OutputFilename` file either.
 
 :::note
 `-OutputFilename` has been deprecated and will be removed in a future version of SMAFICSConnector. Use `-FileTagFilename` or `-DocumentBase64TagFilename` instead, or use SMAParseResponseFile.
@@ -117,16 +126,16 @@ If this parameter is not specified, the current datetime stamp is inserted into 
 
 ### -VerboseLogging
 
-When specified, writes the request URI and the full request body to the log file.
+When specified, writes the request URI and the full request body to the log file. The FICS authorization token in the request is masked.
 
 ### -DumpResponseContent
 
 When specified, writes the raw response body to the log file under a `Raw Response Content:` heading.
 
-This parameter also changes how the response is collected. With `-DumpResponseContent`, the connector waits for the complete response before continuing. Without it, the response is collected asynchronously and only the number of bytes returned is logged. Use it together with `-VerboseLogging` when you need to see both sides of an exchange.
+Without this parameter, only the number of bytes returned is logged. SMAFICSConnector waits for the complete response whether or not this parameter is specified. Use it together with `-VerboseLogging` when you need to see both sides of an exchange.
 
-:::caution This output can contain borrower data and a credential
-The request carries the FICS authorization token, and the response carries whatever the operation returned, which for these operations includes borrower names, loan identifiers and payment detail. Turn verbose logging off once you have finished troubleshooting, and treat the log file and any saved response file as sensitive when storing them or attaching them to a support case.
+:::caution This output can contain borrower data
+The FICS authorization token is masked in the logged request and response. The response carries whatever the operation returned, which for these operations includes borrower names, loan identifiers and payment detail. Turn verbose logging off once you have finished troubleshooting, and treat the log file and any saved response file as sensitive when storing them or attaching them to a support case.
 :::
 
 ---
@@ -218,6 +227,7 @@ LoginUser=opcon
 LoginPassword=.\FICSPassword.dat
 LoginConnectionName=FICS MSS
 LoginTimeoutInMilliseconds=120000
+AllowInvalidCertificates=false
 
 [OpCon Database Parameters]
 OpConDBUser=opconui
@@ -251,6 +261,11 @@ OpConDBName=OPCONXPS
 | `LoginPassword` | *(none)* | Defines the path to the encrypted password file for `LoginUser`. Create this file using SMACreatePasswordFile. |
 | `LoginConnectionName` | *(none)* | Defines the FICS connection name (database) to connect to. Must match the `LoginConnectionName` in `SMAFICSTemplateEditor.ini` if both tools are in use. |
 | `LoginTimeoutInMilliseconds` | `120000` | Defines the maximum number of milliseconds to wait for the login operation to complete before timing out. |
+| `AllowInvalidCertificates` | `false` | Applies to HTTPS connections only. When `false`, SMAFICSConnector rejects the connection if the FICS server certificate fails validation, for example because the certificate is expired, the certificate chain is not trusted, or the certificate name does not match the server. When `true`, SMAFICSConnector allows the connection and writes a warning to the log on every run. Valid values are `true` and `false`. Any other value fails the job. This setting is optional. |
+
+:::caution Allow invalid certificates only as a temporary measure
+When `AllowInvalidCertificates` is `true`, SMAFICSConnector does not authenticate the FICS server. Correct the certificate, and then set `AllowInvalidCertificates` back to `false` or remove it.
+:::
 
 ### OpCon Database Parameters
 
@@ -288,14 +303,22 @@ ApiCallsLeft = 4821
 ```
 
 :::caution The job is failed deliberately when the quota reaches zero
-When the remaining count reaches `0`, SMAFICSConnector stops and writes the following to the log before failing the job:
+When the remaining count reaches `0`, SMAFICSConnector saves every output for the request, and then writes the following to the log and fails the job:
 
 ```
 Job failed because ApiCallsLeft went to 0.
 ```
 
+FICS has already completed the request, and its outputs are saved. Before you rerun a request that creates something in FICS, confirm that the first request did not already create it.
+
 This is not an OpCon or connector problem and it is not resolved by rerunning. The limit is set on the FICS side, so raising it is a conversation with FICS. The logged value on earlier runs is the warning you have: watch it if your schedule makes many calls in a day.
 :::
+
+If the response does not include the `ApiCallsLeft` header, or the header value is not a number, SMAFICSConnector writes a warning to the log and continues. Only a value of `0` fails the job. For a missing header, the warning is:
+
+```
+WARNING: The response has no ApiCallsLeft header. The number of API calls left is unknown.
+```
 
 **Related topics:**
 
@@ -312,7 +335,7 @@ Use the `-ConfigFile` parameter to specify the path to an alternative configurat
 
 **What is the difference between `-FileTagFilename` and `-DocumentBase64TagFilename`?**
 
-Both override `-OutputFilename` for their respective tag types. Use `-FileTagFilename` when the response contains a `File` tag, and `-DocumentBase64TagFilename` when it contains a `DocumentBase64` tag. A response can contain both tag types simultaneously.
+Both override `-OutputFilename` for their respective tag types. Use `-FileTagFilename` when the response contains a `File` tag, and `-DocumentBase64TagFilename` when it contains a `DocumentBase64` tag. A response can contain both tag types simultaneously. To store both, specify `-FileTagFilename`. When a response contains both tag types and only `-OutputFilename` is specified, only the `DocumentBase64` contents are stored.
 
 **Can I pass OpCon schedule dates or properties as part of the request?**
 
@@ -320,11 +343,19 @@ Yes. Use the `[[Property Name]]` token syntax in your request file. OpCon substi
 
 **What is the difference between `-VerboseLogging` and `-DumpResponseContent`?**
 
-`-VerboseLogging` writes the request URI and the request body. `-DumpResponseContent` writes the raw response body, and also makes the connector wait for the complete response instead of collecting it asynchronously. Use both together to see a full exchange. Both write data you should treat as sensitive.
+`-VerboseLogging` writes the request URI and the request body. `-DumpResponseContent` writes the raw response body. Use both together to see a full exchange. The FICS authorization token is masked in both, but both write data you should treat as sensitive.
 
 **Why did my job fail with `Job failed because ApiCallsLeft went to 0`?**
 
-The FICS account has used its allocation of web service calls. SMAFICSConnector reports the remaining count in its log on every run and fails the job when it reaches zero. Rerunning does not help; the limit is raised on the FICS side.
+The FICS account has used its allocation of web service calls. SMAFICSConnector reports the remaining count in its log on every run and fails the job when it reaches zero. The request that used the last call was completed by FICS and its outputs are saved. Rerunning does not help; the limit is raised on the FICS side.
+
+**Why did my job fail with `The FICS server certificate failed validation and the connection was rejected`?**
+
+The FICS server certificate is expired, is not trusted by the machine that runs SMAFICSConnector, or does not match the server name in the URL. Correct the certificate. As a temporary measure, set `AllowInvalidCertificates=true` in the `[Web Service Connection Parameters]` section of the configuration file. Refer to [Web Service Connection Parameters](#web-service-connection-parameters).
+
+**Why did my job fail with `The request file is not valid JSON`?**
+
+The request file contains a JSON syntax error, such as a missing comma or an unclosed brace. The message includes the line and position of the error. Correct the request file and rerun the job.
 
 ## Glossary
 
@@ -339,3 +370,5 @@ The FICS account has used its allocation of web service calls. SMAFICSConnector 
 **DocumentCollection** — A named array in a FICS response that contains one or more documents. Use `-DocumentCollectionName` to specify a non-default collection name.
 
 **`ApiCallsLeft`** — A FICS response header giving the number of web service calls remaining on the account. SMAFICSConnector logs it on every run and fails the job when it reaches zero.
+
+**`AllowInvalidCertificates`** — A setting in `SMAFICSConnector.ini` that controls whether SMAFICSConnector connects to a FICS server whose HTTPS certificate fails validation. The default is `false`.
