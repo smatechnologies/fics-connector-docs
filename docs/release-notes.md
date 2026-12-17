@@ -12,6 +12,22 @@ tags:
 
 ## 26
 
+### 26.0.3
+
+*12/2026*
+
+This patch release moves every FICS Connector component to .NET Framework 4.8 and updates the bundled SMATechnicalServicesUtilities library.
+
+#### Improvements
+
+**Updated every FICS Connector component to .NET Framework 4.8.** SMAFICSConnector, SMAFICSTemplateEditor, SMAParseResponseFile, SMACreatePasswordFile, SMAManageJSONStrings, SMABuildListFromJSONArray, and SMACreateCSVFromCheckRegister were previously built against .NET Framework 4.5.2, which Microsoft no longer supports. Every component now targets .NET Framework 4.8.
+
+**Updated the bundled SMATechnicalServicesUtilities library to version 18.0.0.456.**
+
+#### Upgrade notes
+
+**Raised the minimum .NET Framework requirement from 4.5.2 to 4.8.** Before upgrading to 26.0.3, confirm that .NET Framework 4.8 (or the later 4.8.1 in-place update) is installed on every Windows machine that runs SMAFICSConnector, SMAFICSTemplateEditor, SMAParseResponseFile, or SMACreatePasswordFile. Windows Server 2022 and Windows 10 version 1903 and later include .NET Framework 4.8. Windows Server 2016 and Windows Server 2019 do not, so install .NET Framework 4.8 on those machines before you upgrade. Refer to [Installation](./installation.md).
+
 ### 26.0.2
 
 *11/2026*
